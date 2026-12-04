@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipe Dyna-Bite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product demo for a booth: warm, clear, playful but tidy
+   IDEA a working Dyna-Bite app on two phones, driven by a clock you can drag
+   PICTURE the two phone screens themselves (warung POS + student app), live
+   COLOUR deep warung-brown ground, cream screens, orange for discounts, gold for time
+   TYPE Poppins (brand) for everything
+   LAYOUT laptop: time console on top, two phones side by side; phone: console sticky, one screen with a mode switch */
+:root{color-scheme:dark;--bg:#2B1508;--band:#3B1E0B;--ink:#FFF4E6;--mut:#E8C9A0;--or:#F7931E;--or2:#D9600F;--gold:#FFC21A;--sink:#2A1A10;--smut:#6B5A4E;--cream:#FFF4E6;--peach:#FDE6D3;--beige:#F4EEE3;--line:#EADCC8;--green:#2F7A3E}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--band);border-bottom:1px solid #5a3218;padding:12px max(4vw,16px)}
+.topin{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 28px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:50%;background:var(--or);display:grid;place-items:center;flex:none}
+.brand h1{margin:0;font-size:22px;line-height:1.05;letter-spacing:-.01em}
+.brand small{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.time{font-size:clamp(30px,5vw,40px);font-weight:800;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.time span{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+input[type=range]{width:100%;height:44px;background:none;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#6b4a33 0 40%,#F9B27A 40% 60%,#F7934B 60% 80%,var(--or) 80%)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#6b4a33 0 40%,#F9B27A 40% 60%,#F7934B 60% 80%,var(--or) 80%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--gold);border:4px solid #fff;box-shadow:0 2px 6px #0006}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--gold);border:4px solid #fff}
+.ticks{grid-column:2;display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:-8px}
+.rules{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.rules b{color:var(--mut);font-weight:500;margin-right:4px}
+.chip{border:1px solid #6b4a33;border-radius:999px;padding:3px 10px;color:var(--mut);white-space:nowrap}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#3a1d08;font-weight:700}
+.seg{display:none}
+@media(max-width:720px){.topin{grid-template-columns:minmax(0,1fr)}.brand h1{font-size:19px}.brand small{display:none}.rules .chip:not(.on):not(.keep){display:none}.seg{display:flex;gap:6px;margin-top:2px}.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid #6b4a33;background:transparent;color:var(--ink);font-weight:600}.seg button[aria-pressed=true]{background:var(--or);border-color:var(--or)}}
+</style>
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 3c-2 2.5-2 7 0 9v9"/></svg></div>
+      <h1>Prototipe Dyna-Bite<small>Data simulasi · logika diskon berbasis aturan</small></h1>
+    </div>
+    <div class="clock">
+      <div class="time" id="tm">19.10<span>jam simulasi</span></div>
+      <label for="rng" style="position:absolute;left:-9999px">Geser jam simulasi</label>
+      <input id="rng" type="range" min="960" max="1260" step="10" value="1150">
+      <div class="ticks"><span>16.00</span><span>18.00</span><span>19.00</span><span>20.00</span><span>21.00</span></div>
+    </div>
+    <div class="rules" id="rules"></div>
+    <div class="seg" role="group" aria-label="Pilih mode">
+      <button id="segW" data-act="mode" data-v="w" aria-pressed="true">Mode Warung</button>
+      <button id="segM" data-act="mode" data-v="m" aria-pressed="false">Mode Mahasiswa</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.stage{max-width:1060px;margin:0 auto;padding:28px max(4vw,16px) 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;justify-items:center}
+.cap{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 10px;text-align:center}
+.phone{width:min(380px,100%);height:760px;border-radius:46px;background:#140a04;padding:11px;box-shadow:0 20px 40px #0008,inset 0 0 0 2px #3a2414}
+.screen{position:relative;height:100%;border-radius:36px;background:#fff;color:var(--sink);overflow:hidden;color-scheme:light;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:0 16px 18px}
+.notch{width:96px;height:22px;border-radius:12px;background:#140a04;margin:8px auto 0;flex:none}
+@media(max-width:720px){.stage{grid-template-columns:minmax(0,1fr);padding-top:16px}.col{display:none;width:100%}.col.on{display:block}.phone{width:100%;height:auto;min-height:70svh;border-radius:24px;padding:6px}.screen{border-radius:20px;min-height:calc(70svh - 12px)}.notch{display:none}.scroll{overflow:visible}.sheet{position:fixed;z-index:30}}
+.ah{padding:14px 16px 12px;flex:none}
+.ah.dark{background:#5A2D0C;color:#fff}
+.ah h2{margin:0;font-size:19px;line-height:1.15}
+.ah p{margin:2px 0 0;font-size:13px;opacity:.85}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.sec{font-size:14px;font-weight:700;color:var(--or2);margin:16px 0 8px}
+.item{background:var(--beige);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.item.hot{background:var(--peach)}
+.nm{font-weight:600;font-size:15px}
+.mut{font-size:13px;color:var(--smut)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;color:var(--sink);display:grid;place-items:center}
+.step button.plus{background:var(--or);border-color:var(--or);color:#fff}
+.step output{width:28px;text-align:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;white-space:nowrap}
+.b-or{background:var(--or);color:#fff}.b-off{background:#fff;color:var(--smut);border:1px solid var(--line)}.b-gr{background:#E3F1E3;color:var(--green)}
+.strike{text-decoration:line-through;color:var(--smut);font-size:13px;white-space:nowrap}
+.price{font-weight:800;color:var(--or2);white-space:nowrap}
+.btn{display:block;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--or);color:#fff;font-weight:700;font-size:16px;margin-top:10px}
+.btn.ghost{background:#fff;color:var(--sink);border:1px solid var(--line)}
+.tog{display:flex;align-items:center;gap:10px;background:var(--beige);border-radius:14px;padding:10px 12px;margin-top:12px}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:#cbb9a6;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-pressed=true]{background:var(--green)}.sw[aria-pressed=true]::after{left:25px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:22px;color:#5A2D0C;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:#B39C86}
+.bar em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.toast{background:#E3F1E3;color:var(--green);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:10px}
+.link{background:none;border:0;color:var(--smut);text-decoration:underline;font-size:13px;padding:10px 0;min-height:44px}
+.notif{display:flex;gap:10px;align-items:center;background:var(--sink);color:#fff;border-radius:16px;padding:10px 12px;margin:10px 0 4px;animation:drop .4s ease}
+@keyframes drop{from{transform:translateY(-12px);opacity:0}}
+.notif button{border:0;border-radius:10px;background:var(--or);color:#fff;font-weight:700;padding:8px 12px;min-height:40px}
+.search{background:var(--beige);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--smut);margin-top:6px}
+.map{margin-top:10px;border-radius:14px;overflow:hidden;background:#EADFCC}
+.map svg{display:block;width:100%;height:auto}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.card .btn{width:auto;min-height:44px;padding:0 16px;margin:0}
+.empty{text-align:center;padding:22px 10px;color:var(--smut);font-size:14px}
+.sheet{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
+.sheet>div{background:#fff;width:100%;border-radius:24px 24px 0 0;padding:18px 18px 22px;max-height:92%;overflow-y:auto;animation:up .3s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+.sheet h3{margin:0 0 4px;font-size:19px}
+.sum{display:flex;justify-content:space-between;font-size:15px;margin:4px 0}
+.sum.tot{font-weight:800;font-size:18px;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.qr{display:block;width:200px;height:200px;margin:12px auto 6px}
+.code{font-size:34px;font-weight:800;letter-spacing:.06em;text-align:center;color:#5A2D0C;margin:6px 0}
+.q{margin:14px 0 6px;font-weight:600;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:14px;color:var(--sink)}
+.opts button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+</style>
+<main class="stage">
+  <div class="col on" id="colW">
+    <p class="cap">Mode Warung · aplikasi kasir (POS)</p>
+    <div class="phone"><div class="screen" id="scrW"></div></div>
+  </div>
+  <div class="col" id="colM">
+    <p class="cap">Mode Mahasiswa · aplikasi pembeli</p>
+    <div class="phone"><div class="screen" id="scrM"></div></div>
+  </div>
+</main>
+
+<style>
+.foot{max-width:1060px;margin:0 auto;padding:8px max(4vw,16px) 36px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;font-size:14px;color:var(--mut)}
+.foot h3{margin:0 0 6px;font-size:16px;color:var(--ink)}
+.foot ol,.foot ul{margin:0;padding-left:1.2em}
+@media(max-width:720px){.foot{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="foot">
+  <div>
+    <h3>Cara mencoba (±60 detik)</h3>
+    <ol>
+      <li>Di Mode Warung, isi sisa porsi lalu tekan <b>Simpan &amp; kirim notifikasi</b>.</li>
+      <li>Geser jam ke 18.00, 19.00, lalu 20.00 dan lihat harga turun.</li>
+      <li>Turunkan sisa sebuah menu ke 2: diskonnya mati karena diprediksi habis.</li>
+      <li>Di Mode Mahasiswa, pesan lauk, bayar QRIS simulasi, lalu jawab 3 pertanyaan singkat.</li>
+    </ol>
+  </div>
+  <div>
+    <h3>Yang disimulasikan</h3>
+    <ul>
+      <li>Warung, menu, harga, dan jarak adalah contoh.</li>
+      <li>Diskon dihitung dengan aturan jam + sisa porsi; model ML menyusul setelah data pilot.</li>
+      <li>Notifikasi, peta, dan pembayaran QRIS hanya tampilan: tidak ada uang yang berpindah.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const rp = (n) => "Rp" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEY = "dynabite-poll-v1";
+
+const seed = () => ([
+  { id: "busri", name: "Warung Bu Sri", dist: 350, x: 118, y: 62, menus: [
+    { id: "ayam", name: "Ayam bumbu Bali", price: 12000, left: 6, base: 20 },
+    { id: "tempe", name: "Tempe penyet", price: 8000, left: 9, base: 16 },
+    { id: "sayur", name: "Sayur asem", price: 6000, left: 3, base: 12 },
+    { id: "telur", name: "Telur balado", price: 7000, left: 2, base: 10 } ] },
+  { id: "barokah", name: "Depot Barokah", dist: 600, x: 236, y: 44, menus: [
+    { id: "lele", name: "Lele goreng", price: 11000, left: 5, base: 15 },
+    { id: "capcay", name: "Capcay", price: 9000, left: 4, base: 12 } ] },
+  { id: "kantin", name: "Kantin Teknik", dist: 800, x: 270, y: 112, menus: [
+    { id: "kuning", name: "Nasi kuning", price: 10000, left: 7, base: 25 },
+    { id: "rawon", name: "Rawon", price: 14000, left: 1, base: 10 } ] }
+]);
+const S = { t: 1150, active: true, notified: false, toast: "", mode: "w", sheet: null, staff: false, ws: seed(), orders: [] };
+
+function rule(m) {
+  if (!S.active) return { d: 0, why: "Smart Discount nonaktif" };
+  if (S.t >= 1260) return { d: 0, why: "Warung tutup (batas aman jual 21.00)" };
+  if (m.left <= 0) return { d: 0, why: "Habis" };
+  if (m.left <= 2) return { d: 0, why: "Diprediksi habis tanpa diskon" };
+  if (S.t < 1080) return { d: 0, why: "Belum jam diskon (mulai 18.00)" };
+  const d = S.t < 1140 ? 30 : S.t < 1200 ? 40 : 50;
+  return { d, why: "Sisa " + m.left + " porsi, diprediksi tidak habis sebelum 21.00 → diskon " + d + "%" };
+}
+const net = (m, d) => Math.round(m.price * (1 - d / 100) / 100) * 100;
+const deals = () => S.ws.flatMap((w) => w.menus.map((m) => ({ w, m, r: rule(m) }))).filter((x) => x.r.d > 0).sort((a, b) => a.w.dist - b.w.dist || b.r.d - a.r.d);
+
+function rules() {
+  const t = S.t, on = (c) => (c ? " on" : "");
+  $("rules").innerHTML = '<b>Aturan diskon (pengganti ML):</b>' +
+    '<span class="chip' + on(t < 1080) + '">sebelum 18.00 · 0%</span>' +
+    '<span class="chip' + on(t >= 1080 && t < 1140) + '">18.00 · −30%</span>' +
+    '<span class="chip' + on(t >= 1140 && t < 1200) + '">19.00 · −40%</span>' +
+    '<span class="chip' + on(t >= 1200 && t < 1260) + '">20.00 · −50%</span>' +
+    '<span class="chip' + on(t >= 1260) + '">21.00 · tutup</span>' +
+    '<span class="chip keep">sisa ≤2 porsi · tanpa diskon</span>';
+  $("tm").innerHTML = hm(t) + "<span>jam simulasi</span>";
+}
+
+function warung() {
+  const w = S.ws[0];
+  const mine = S.orders.filter((o) => o.w === w.id);
+  const qty = mine.reduce((a, o) => a + o.q, 0), cash = mine.reduce((a, o) => a + o.total, 0);
+  const rec = w.menus.map((m) => ({ m, n: Math.max(0, m.base - Math.ceil(m.left * 0.5)) }));
+  const max = Math.max(...rec.map((r) => r.n), 1), tot = rec.reduce((a, r) => a + r.n, 0);
+  let h = '<div class="notch"></div><div class="ah dark"><h2>Dyna-Bite POS</h2><p>Warung Bu Sri · Keputih</p></div><div class="scroll">';
+  h += '<div class="tog"><div class="sp"><div class="nm">Smart Discount</div><div class="mut">' + (S.active ? "Aktif otomatis 18.00–21.00" : "Nonaktif") + '</div></div><button class="sw" data-act="toggle" aria-pressed="' + S.active + '" aria-label="Smart Discount"></button></div>';
+  h += '<div class="sec">Catat sisa porsi · ' + hm(S.t) + "</div>";
+  h += w.menus.map((m) => {
+    const r = rule(m);
+    return '<div class="item' + (r.d ? " hot" : "") + '"><div class="row"><div class="sp"><div class="nm">' + esc(m.name) + '</div><div class="mut">' + rp(m.price) + "</div></div>" +
+      '<div class="step"><button data-act="dec" data-id="' + m.id + '" aria-label="Kurangi ' + esc(m.name) + '">−</button><output>' + m.left + '</output><button class="plus" data-act="inc" data-id="' + m.id + '" aria-label="Tambah ' + esc(m.name) + '">+</button></div></div>' +
+      '<div class="row" style="margin-top:6px">' + (r.d ? '<span class="badge b-or">−' + r.d + "% → " + rp(net(m, r.d)) + "</span>" : '<span class="badge b-off">Harga normal</span>') + '</div><div class="mut" style="margin-top:4px">' + esc(r.why) + "</div></div>";
+  }).join("");
+  h += '<button class="btn" data-act="save">Simpan &amp; kirim notifikasi</button>';
+  if (S.toast) h += '<div class="toast">' + esc(S.toast) + "</div>";
+  h += '<div class="sec">Hari ini</div><div class="stats"><div class="stat"><b>' + qty + ' porsi</b><span class="mut">lauk terselamatkan</span></div><div class="stat"><b>' + rp(cash) + '</b><span class="mut">uang masuk dari diskon</span></div></div>';
+  h += '<div class="sec">Forecast Pro · rekomendasi masak besok</div><div class="item"><div class="row"><span class="sp mut">Total disarankan</span><b style="font-size:22px;color:#5A2D0C">' + tot + " porsi</b></div>" +
+    rec.map((r) => '<div class="bar"><span>' + esc(r.m.name) + '</span><i style="width:' + Math.round(r.n / max * 100) + '%"></i><em>' + r.n + "</em></div>").join("") +
+    '<div class="mut">Makin banyak sisa hari ini, makin sedikit saran masak besok.</div></div>';
+  h += '<button class="link" data-act="staff">Panel penjaga stand (rekap jawaban)</button></div>';
+  if (S.staff) h += staff();
+  $("scrW").innerHTML = h;
+}
+
+function readPoll() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+function staff() {
+  const rows = readPoll(), Q = POLL;
+  let h = '<div class="sheet"><div><h3>Rekap jawaban di perangkat ini</h3><div class="mut">' + rows.length + " responden. Data hanya tersimpan di browser perangkat ini.</div>";
+  Q.forEach((q) => {
+    h += '<div class="q">' + esc(q.t) + "</div>" + q.o.map((o) => {
+      const n = rows.filter((r) => r[q.k] === o).length, p = rows.length ? Math.round(n / rows.length * 100) : 0;
+      return '<div class="bar"><span>' + esc(o) + '</span><i style="width:' + p + '%;background:#F7931E"></i><em>' + n + "</em></div>";
+    }).join("");
+  });
+  h += '<button class="btn" data-act="csv">Salin data CSV</button><button class="btn ghost" data-act="close">Tutup</button><div class="mut" id="csvmsg" style="margin-top:8px"></div></div></div>';
+  return h;
+}
+
+function mapSvg(list) {
+  const hot = new Set(list.map((x) => x.w.id));
+  return '<svg viewBox="0 0 340 150" role="img" aria-label="Peta warung dengan diskon di sekitar"><rect width="340" height="150" fill="#EADFCC"/>' +
+    '<rect x="150" y="80" width="90" height="56" rx="8" fill="#D9CBB4"/><text x="195" y="113" text-anchor="middle" font-size="13" fill="#6B5A4E" font-family="Poppins">ITS</text>' +
+    '<path d="M0 92 H340 M96 0 V150 M0 30 C120 34 220 20 340 26" stroke="#fff" stroke-width="10" fill="none"/>' +
+    S.ws.map((w) => '<g><circle cx="' + w.x + '" cy="' + w.y + '" r="' + (hot.has(w.id) ? 10 : 7) + '" fill="' + (hot.has(w.id) ? "#F7931E" : "#B39C86") + '" stroke="#fff" stroke-width="3"/></g>').join("") +
+    '<circle cx="160" cy="70" r="8" fill="#2563EB" stroke="#fff" stroke-width="3"/><text x="160" y="56" text-anchor="middle" font-size="11" fill="#2A1A10" font-family="Poppins">Kamu</text></svg>';
+}
+
+function mhs() {
+  const list = deals();
+  let h = '<div class="notch"></div><div class="ah"><div class="row"><div class="sp"><h2 style="color:#D9600F">Dyna-Bite</h2><p style="color:#6B5A4E;opacity:1">Keputih, Surabaya · ' + hm(S.t) + '</p></div><span class="badge ' + (list.length ? "b-or" : "b-off") + '">' + list.length + " diskon</span></div>";
+  if (S.notified && list.length) {
+    const f = list.find((x) => x.w.id === "busri") || list[0];
+    h += '<div class="notif"><div class="sp" style="font-size:14px"><b>' + esc(f.m.name) + " −" + f.r.d + "%</b><br>" + esc(f.w.name) + " · " + f.w.dist + ' m</div><button data-act="order" data-w="' + f.w.id + '" data-id="' + f.m.id + '">Lihat</button></div>';
+  }
+  h += '<div class="search">Cari lauk diskon di sekitar…</div></div><div class="scroll"><div class="map">' + mapSvg(list) + "</div>";
+  h += '<div class="sec">Lauk diskon terdekat</div>';
+  h += list.length ? list.map((x) => '<div class="item hot card"><div><div class="nm">' + esc(x.m.name) + ' <span class="badge b-or">−' + x.r.d + '%</span></div><div class="mut">' + esc(x.w.name) + " · " + x.w.dist + " m · sisa " + x.m.left + '</div><div><span class="strike">' + rp(x.m.price) + '</span> <span class="price">' + rp(net(x.m, x.r.d)) + '</span></div></div><button class="btn" data-act="order" data-w="' + x.w.id + '" data-id="' + x.m.id + '">Pesan</button></div>').join("")
+    : '<div class="empty">Belum ada lauk diskon pada pukul ' + hm(S.t) + ".<br>Geser jam ke 18.00 atau lebih.</div>";
+  h += "</div>";
+  if (S.sheet) h += sheet();
+  $("scrM").innerHTML = h;
+}
+
+const POLL = [
+  { k: "paham", t: "Paham cara kerja Dyna-Bite?", o: ["Paham", "Agak paham", "Belum"] },
+  { k: "diskon", t: "Diskon minimal yang membuatmu membeli?", o: ["20%", "30%", "40%", "50%"] },
+  { k: "pakai", t: "Mau memakai kalau sudah tersedia?", o: ["Ya", "Mungkin", "Tidak"] },
+  { k: "tunda", t: "Akan menunda makan demi menunggu diskon?", o: ["Ya", "Kadang", "Tidak"] }
+];
+function qrSvg(seedN) {
+  let s = seedN % 2147483647 || 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const n = 25, c = 8; let h = '<svg class="qr" viewBox="0 0 ' + n * c + " " + n * c + '" role="img" aria-label="Kode QRIS simulasi"><rect width="200" height="200" fill="#fff"/>';
+  const finder = (x, y) => '<rect x="' + x * c + '" y="' + y * c + '" width="56" height="56" fill="#2A1A10"/><rect x="' + (x * c + 8) + '" y="' + (y * c + 8) + '" width="40" height="40" fill="#fff"/><rect x="' + (x * c + 16) + '" y="' + (y * c + 16) + '" width="24" height="24" fill="#2A1A10"/>';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const inF = (i < 8 && j < 8) || (i < 8 && j > 16) || (i > 16 && j < 8); if (!inF && r() > 0.52) h += '<rect x="' + i * c + '" y="' + j * c + '" width="' + c + '" height="' + c + '" fill="#2A1A10"/>'; }
+  return h + finder(0, 0) + finder(18, 0) + finder(0, 18) + "</svg>";
+}
+function sheet() {
+  const x = S.sheet, w = S.ws.find((v) => v.id === x.w), m = w.menus.find((v) => v.id === x.id);
+  const d = x.d, unit = net(m, d), total = unit * x.q, save = (m.price - unit) * x.q;
+  let h = '<div class="sheet"><div>';
+  if (x.step === "order") {
+    h += "<h3>" + esc(m.name) + '</h3><div class="mut">' + esc(w.name) + " · " + w.dist + " m · ambil sendiri sebelum 21.00</div>" +
+      '<div class="row" style="margin-top:14px"><span class="sp">Jumlah porsi</span><div class="step"><button data-act="q-" aria-label="Kurangi porsi">−</button><output>' + x.q + '</output><button class="plus" data-act="q+" aria-label="Tambah porsi">+</button></div></div>' +
+      '<div class="sum" style="margin-top:12px"><span>Harga normal</span><span class="strike">' + rp(m.price * x.q) + '</span></div><div class="sum"><span>Diskon −' + d + '%</span><span>−' + rp(save) + '</span></div><div class="sum tot"><span>Total</span><span>' + rp(total) + "</span></div>" +
+      '<button class="btn" data-act="pay">Bayar dengan QRIS</button><button class="btn ghost" data-act="close">Batal</button>';
+  } else if (x.step === "pay") {
+    h += '<h3>Bayar ' + rp(total) + '</h3><div class="mut">Pindai dengan e-wallet atau m-banking</div>' + qrSvg(x.seed) +
+      '<div class="mut" style="text-align:center">QRIS simulasi · tidak bisa dipindai</div><button class="btn" data-act="paid">Saya sudah bayar (simulasi)</button><button class="btn ghost" data-act="close">Batal</button>';
+  } else if (x.step === "done") {
+    h += '<h3>Pesanan berhasil</h3><div class="mut">Tunjukkan kode ini di ' + esc(w.name) + "</div>" + '<div class="code">' + x.code + '</div><div class="toast" style="text-align:center">Kamu hemat ' + rp(save) + "</div>" +
+      '<button class="btn" data-act="poll">Lanjut: 4 pertanyaan singkat</button><button class="btn ghost" data-act="close">Selesai</button>';
+  } else if (x.step === "poll") {
+    h += "<h3>Bantu kami memvalidasi ide ini</h3>" + POLL.map((q) => '<div class="q">' + esc(q.t) + '</div><div class="opts">' + q.o.map((o) => '<button data-act="ans" data-k="' + q.k + '" data-v="' + esc(o) + '" aria-pressed="' + (x.ans[q.k] === o) + '">' + esc(o) + "</button>").join("") + "</div>").join("") +
+      '<button class="btn" data-act="send">Kirim jawaban</button><div class="mut" id="pollmsg"></div>';
+  } else {
+    h += '<h3>Terima kasih!</h3><div class="mut">Jawabanmu membantu tim Dyna-Bite memvalidasi ide ini untuk pilot di warung Keputih–Gebang.</div><button class="btn" data-act="close">Kembali</button>';
+  }
+  return h + "</div></div>";
+}
+
+function render() { rules(); warung(); mhs(); }
+
+function find(id) { return S.ws[0].menus.find((m) => m.id === id); }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "mode") { S.mode = b.dataset.v; $("colW").classList.toggle("on", S.mode === "w"); $("colM").classList.toggle("on", S.mode === "m"); $("segW").setAttribute("aria-pressed", S.mode === "w"); $("segM").setAttribute("aria-pressed", S.mode === "m"); window.scrollTo({ top: 0 }); return; }
+  if (a === "inc") { find(b.dataset.id).left++; S.toast = ""; }
+  if (a === "dec") { const m = find(b.dataset.id); m.left = Math.max(0, m.left - 1); S.toast = ""; }
+  if (a === "toggle") S.active = !S.active;
+  if (a === "save") { S.notified = true; const n = S.ws[0].menus.filter((m) => rule(m).d > 0).length; S.toast = n ? "Tersimpan. " + n + " menu didiskon dan notifikasi terkirim ke mahasiswa sekitar (simulasi)." : "Tersimpan. Belum ada menu yang perlu didiskon pada pukul " + hm(S.t) + "."; }
+  if (a === "staff") S.staff = true;
+  if (a === "close") { S.staff = false; S.sheet = null; }
+  if (a === "order") { const w = S.ws.find((v) => v.id === b.dataset.w), m = w.menus.find((v) => v.id === b.dataset.id), r = rule(m); if (r.d) S.sheet = { step: "order", w: w.id, id: m.id, d: r.d, q: 1, ans: {} }; if (S.mode !== "m" && window.innerWidth <= 720) { S.mode = "m"; $("colW").classList.remove("on"); $("colM").classList.add("on"); } }
+  if (a === "q+" && S.sheet) { const m = S.ws.find((v) => v.id === S.sheet.w).menus.find((v) => v.id === S.sheet.id); S.sheet.q = Math.min(m.left, S.sheet.q + 1); }
+  if (a === "q-" && S.sheet) S.sheet.q = Math.max(1, S.sheet.q - 1);
+  if (a === "pay" && S.sheet) { S.sheet.step = "pay"; S.sheet.seed = Date.now() % 100000 + 11; }
+  if (a === "paid" && S.sheet) { const x = S.sheet, m = S.ws.find((v) => v.id === x.w).menus.find((v) => v.id === x.id); x.q = Math.min(x.q, m.left); m.left -= x.q; x.code = "DB-" + String(1000 + Math.floor(Math.random() * 9000)); S.orders.push({ w: x.w, q: x.q, total: net(m, x.d) * x.q }); x.step = "done"; }
+  if (a === "poll" && S.sheet) S.sheet.step = "poll";
+  if (a === "ans" && S.sheet) S.sheet.ans[b.dataset.k] = b.dataset.v;
+  if (a === "send" && S.sheet) {
+    if (POLL.some((q) => !S.sheet.ans[q.k])) { const el = $("pollmsg"); if (el) el.textContent = "Mohon jawab keempat pertanyaan dulu."; return; }
+    const rows = readPoll(); rows.push(Object.assign({ waktu: new Date().toLocaleString("id-ID") }, S.sheet.ans));
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (err) { }
+    S.sheet.step = "thanks";
+  }
+  if (a === "csv") {
+    const rows = readPoll(), head = ["waktu"].concat(POLL.map((q) => q.k));
+    const csv = [head.join(",")].concat(rows.map((r) => head.map((k) => '"' + String(r[k] || "").replace(/"/g, '""') + '"').join(","))).join("\n");
+    const msg = $("csvmsg");
+    try { navigator.clipboard.writeText(csv).then(() => { if (msg) msg.textContent = "CSV tersalin. Tempel ke spreadsheet."; }, () => { if (msg) msg.textContent = "Gagal menyalin. Coba lagi."; }); } catch (err) { if (msg) msg.textContent = "Browser tidak mengizinkan salin."; }
+    return;
+  }
+  render();
+});
+$("rng").addEventListener("input", (e) => { S.t = Number(e.target.value); S.toast = ""; render(); });
+render();
+}
+</script>
+</body>
+</html>
